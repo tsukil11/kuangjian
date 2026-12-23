@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0Dygtvv3cEHBaDuMZQSK2HtiqCwQ07xOT0rsuORCTSo=' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>矿鉴 · Минералогический атлас</title>
+<meta name="description" content="中俄双语矿物图鉴和考试练习，凭邀请码进入。">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f5f4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="矿鉴">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light;--bg:#f3f5f4;--surface:#fff;--sunk:#eaeeec;--ink:#15191a;--ink2:#4a5455;--ink3:#5f6a6b;--line2:#c3ccc9;--accent:#0a6b5b;--accent-ink:#fff;--bad:#b3261e;--bad-soft:#fbe9e7}
+:root[data-mode=dark]{color-scheme:dark;--bg:#0e1111;--surface:#181c1c;--sunk:#121616;--ink:#edf1f0;--ink2:#b4bfbd;--ink3:#97a3a1;--line2:#404948;--accent:#4fbfa9;--accent-ink:#06231e;--bad:#ff8a80;--bad-soft:#3a1b19}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,"Helvetica Neue",Arial,sans-serif}
+.gate,.boot{min-height:88vh;display:grid;place-content:center;padding:1.5rem;grid-template-columns:minmax(0,25rem)}
+.gate h1,.boot b{font:600 2.5rem/1.2 "Songti SC","Noto Serif SC",SimSun,Georgia,serif;margin:0}
+.gate .ru{color:var(--ink2);margin:0}
+.gate p{margin:0}
+.gate form{display:grid;gap:.625rem;margin:1.75rem 0 1.25rem}
+.gate label{font-weight:600}
+.gate input{font:600 1.25rem/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;width:100%;min-height:3.25rem;padding:.5rem .875rem;border:1px solid var(--line2);border-radius:10px;background:var(--surface);color:var(--ink);text-transform:uppercase}
+.gate input::placeholder{color:var(--ink3);opacity:.7}
+.gate button,.boot button{font-family:inherit;font-weight:600;font-size:1.0625rem;line-height:1.2;min-height:3rem;padding:.5rem 1.25rem;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.gate button:disabled{opacity:.6;cursor:default}
+.gate :focus-visible,.boot :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gate .no{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:.625rem .875rem}
+.gate .no:empty{display:none}
+.gate small{display:block;color:var(--ink3);font-size:.875rem}
+.gate small+small{margin-top:.5rem}
+.boot{justify-items:center;gap:.5rem;text-align:center}
+.boot i{display:block;width:14rem;height:6px;margin-top:1rem;border-radius:9px;background:var(--sunk);overflow:hidden}.boot i u{display:block;height:100%;width:0;border-radius:9px;background:var(--accent);transition:width .2s}
+.boot small{color:var(--ink3);font-size:.875rem}.boot button{margin-top:.75rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="root">
+<main class="gate" id="gate" hidden>
+  <h1>矿鉴</h1><p class="ru" lang="ru">Минералогический атлас</p>
+  <form id="form">
+    <label for="code">邀请码 · <span lang="ru">Код приглашения</span></label>
+    <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="XXXX-XXXX-XXXX" aria-describedby="no">
+    <p class="no" id="no" role="alert"></p>
+    <button id="go">进入 · <span lang="ru">Войти</span></button>
+  </form>
+  <small>这个浏览器会记住邀请码，下次直接打开。<span lang="ru">Браузер запомнит код.</span></small>
+  <small>没有邀请码？问发链接给你的人。<span lang="ru">Нет кода? Спросите того, кто прислал ссылку.</span></small>
+</main>
+<div class="boot" id="boot"><b>矿鉴</b><span lang="ru">Минералогический атлас</span><i><u id="bar"></u></i><small id="say" role="status">正在打开 · Загрузка</small><noscript>需要启用 JavaScript / Включите JavaScript</noscript></div>
+</div>
+<script>
+{
+  // Everything of the site except this page lies on the server encrypted (AES-256-GCM, tools/web.ts). k.json holds the key of the site once for every
+  // invitation code, locked with that code. The code never leaves this browser: the part of an address after # is not sent to a server.
+  const $ = id => document.getElementById(id), root = document.documentElement, KEEP = 'kuangjian-pass', utf = new TextEncoder()
+  try {
+    const t = ((JSON.parse(localStorage.getItem('kuangjian-v1') || '{}').settings) || {}).theme
+    root.dataset.mode = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+  } catch { /* storage may be closed: light */ }
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), base = a => btoa(String.fromCharCode(...a))
+  const clean = s => s.normalize('NFKC').toUpperCase().replace(/[^0-9A-Z]/g, '')
+  const aes = k => crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt'])
+  const unseal = async (key, name, a) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.subarray(0, 12), additionalData: utf.encode(name) }, key, a.subarray(12)))
+  let M, K, pass
+  /** one download; it gives up when nothing has come for 15 seconds, because a bad connection can hang for ever */
+  async function grab(url, how, tick) {
+    const c = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 15000) }
+    alive()
+    try {
+      const r = await fetch(url, { ...how, signal: c.signal }); if (!r.ok) throw new Error(r.status)
+      const parts = [], rd = r.body.getReader()
+      for (;;) { alive(); const { done, value } = await rd.read(); if (done) break; parts.push(value); tick?.(value.length) }
+      return new Uint8Array(await new Blob(parts).arrayBuffer())
+    } finally { clearTimeout(t) }
+  }
+  const meta = async () => { for (let turn = 0; ; turn++) try { M = JSON.parse(new TextDecoder().decode(await grab('k.json', { cache: 'no-store' }))); return } catch (e) { if (turn === 2) throw e } }
+  const derive = async code => new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(M.salt), iterations: M.rounds }, await crypto.subtle.importKey('raw', utf.encode(clean(code)), 'PBKDF2', false, ['deriveBits']), 256))
+  /** the key of the site, if this pass opens one of the locks */
+  const unlock = async p => { const k = await aes(p); for (const c of M.codes) try { return await aes(await unseal(k, 'key', bytes(c))) } catch { /* the lock of another code */ } return null }
+  const stored = () => { try { const s = localStorage.getItem(KEEP); return s ? bytes(s) : null } catch { return null } }
+  const keep = p => { pass = p; try { localStorage.setItem(KEEP, base(p)) } catch { /* then the code is asked again next time */ } }
+  /** one file of the site, opened. The next tries go past the browser's own copy: the connection was bad, the file was damaged on its way, or the site was renewed while this page was open */
+  async function get(name, tick) {
+    for (let turn = 0; ; turn++) try {
+      if (turn) { await meta(); K = await unlock(pass) ?? K }
+      return await unseal(K, name, await grab(`${M[name[0]]}/${name.slice(2)}`, turn ? { cache: 'reload' } : {}, tick))
+    } catch (e) { if (turn === (name[0] === 'a' ? 2 : 1)) throw e }
+  }
+  const text = a => new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+  async function start() {
+    $('gate').hidden = true; $('boot').hidden = false; $('say').textContent = '正在打开 · Загрузка'
+    const files = ['a/app.css', 'a/data.json', 'a/app.js'], all = files.reduce((n, f) => n + M.size[f], 0); let n = 0
+    const tick = k => { n += k; const p = Math.min(100, Math.round(n / all * 100)); $('bar').style.width = p + '%'; $('say').textContent = `正在打开 · Загрузка ${p} %` }
+    const [css, data, js] = await Promise.all(files.map(f => get(f, tick).then(text)))
+    const s = document.createElement('style'); s.textContent = css; document.head.append(s)
+    window.KJ = JSON.parse(data); window.KJread = name => get(name)
+    if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {})      // asks the browser not to clear the learning record on its own; Firefox would show a question
+    await new Promise((ok, no) => { const e = document.createElement('script'); e.src = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })); e.onload = ok; e.onerror = no; document.body.append(e) })
+  }
+  const ask = why => { $('boot').hidden = true; $('gate').hidden = false; $('no').textContent = why; $('go').disabled = false; $('code').focus() }
+  const trouble = again => { $('gate').hidden = true; $('boot').hidden = false; $('say').textContent = '没有打开成功，检查网络后再试。 Не удалось загрузить, проверьте сеть.'; const b = document.createElement('button'); b.textContent = '重试 · Повторить'; b.onclick = () => { b.remove(); again() }; $('boot').append(b) }
+  async function open() {
+    const link = /[?&]code=([^&]*)/.exec(location.hash)?.[1], mine = stored(); if (!link && !mine) return ask('')
+    const slow = setTimeout(() => { $('say').textContent = '网络较慢，正在连接。 Медленная сеть, подключаемся.' }, 6000)
+    try {
+      await meta()
+      if (link) { const p = await derive(decodeURIComponent(link)); K = await unlock(p); if (K) keep(p) }
+      if (!K && mine) { K = await unlock(mine); if (K) pass = mine }
+      if (!K) return ask(link ? '这个链接里的邀请码不对，或者已经停用。 Код в ссылке неверный или отключён.' : mine ? '你的邀请码已经停用，请换一个新的。 Ваш код отключён, попросите новый.' : '')
+      clearTimeout(slow); await start()
+    } catch { trouble(open) } finally { clearTimeout(slow) }
+  }
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault(); const code = $('code').value; if (!clean(code)) return ask('请输入邀请码。 Введите код.')
+    $('no').textContent = ''; $('go').disabled = true
+    try { await meta(); const p = await derive(code); K = await unlock(p); if (!K) return ask('邀请码不对，或者已经停用。邀请码有 12 位，不含 0、1、I、L、O、U。 Код неверный или отключён.'); keep(p) } catch { return ask('没有连上网站，检查网络后再试。 Нет связи, проверьте сеть.') }
+    try { await start() } catch { trouble(open) }
+  })
+  if (!window.DecompressionStream || !crypto.subtle || !String.prototype.normalize) $('say').textContent = '这个浏览器版本太旧，打不开网站。请更新系统，或者换新版 Chrome。 Браузер устарел, обновите его.'
+  else open()
+}
+</script>
+</body>
+</html>
